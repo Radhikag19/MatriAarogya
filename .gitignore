@@ -1,0 +1,101 @@
+﻿# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*.log
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.pytype/
+
+# Python environments
+.venv/
+venv/
+venv312/
+env/
+
+# ==============================
+# IDE and local configurations
+# ==============================
+.idea/
+.vscode/
+.kotlinc/
+.kotlin/
+.gradle/
+**/.gradle/
+AndroidApp/local.properties
+
+# ==============================
+# Generated build files
+# ==============================
+**/build/
+**/dist/
+**/node_modules/
+**/.next/
+**/coverage/
+*.apk
+*.aab
+*.class
+*.jar
+
+# ==============================
+# Secrets
+# ==============================
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# ==============================
+# Local caches
+# ==============================
+.keras/
+.matplotlib/
+pytest-of-radhi/
+
+# ==============================
+# Tests and temporary files
+# ==============================
+tests/
+conftest.py
+**/src/test/
+**/src/androidTest/
+scratch/
+repo-structure.txt
+job3_prompt.md
+job3_raw.json
+
+# ==============================
+# Reports and datasets
+# ==============================
+docs/
+data/
+dashboard/
+
+# ==============================
+# Local databases and backups
+# ==============================
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+**/backups/
+
+# ==============================
+# OS generated files
+# ==============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+!AndroidApp/gradle/wrapper/gradle-wrapper.jar
+
+start_backend_and_emulator_tunnel.bat
+watch_adb_reverse.ps1
+
