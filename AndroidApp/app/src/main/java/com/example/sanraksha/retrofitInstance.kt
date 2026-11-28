@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 object retrofitInstance {
     // For Hugging Face Spaces production deploy, use: "https://<username>-<space-name>.hf.space/"
-    private const val BASE_URL = "http://127.0.0.1:8000/"
+    private const val BASE_URL = "https://matriaarogya-api.onrender.com/"
 
     private val okHttpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()

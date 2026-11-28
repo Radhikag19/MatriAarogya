@@ -11,7 +11,7 @@
 
     <!-- Production backend -->
     <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="true">sanraksha.onrender.com</domain>
+        <domain includeSubdomains="true">onrender.com</domain>
     </domain-config>
 
 </network-security-config>
