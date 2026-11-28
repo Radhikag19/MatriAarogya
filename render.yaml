@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: matriaarogya-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_PATH
+        value: /tmp/matriaarogya/store.db
+      - key: HF_DB_REPO_ID
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: HF_DB_FILENAME
+        value: store.db
+      - key: HF_DB_SYNC_INTERVAL_SEC
+        value: "120"

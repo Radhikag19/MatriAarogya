@@ -4,9 +4,6 @@ _base_dir = Path(__file__).resolve().parent.parent
 os.environ.setdefault('KERAS_HOME', str(_base_dir / '.keras'))
 os.environ.setdefault('MPLCONFIGDIR', str(_base_dir / '.matplotlib'))
 
-# On Windows, import tensorflow before pandas/pyarrow to prevent DLL initialization collision
-import tensorflow as tf
-
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,6 +14,8 @@ import joblib
 import pandas as pd
 import numpy as np
 
+from app.physical_health.numpy_model import get_physical_risk_model
+
 
 # Update these labels if your training label encoding changes.
 RISK_LABELS = {
@@ -24,19 +23,20 @@ RISK_LABELS = {
     1: "High Risk",
 }
 
-print("Loading IMPROVED Keras model (98.73% accuracy)...")
+_APP_DIR = Path(__file__).resolve().parent
+print("Loading IMPROVED physical risk model (NumPy inference, 98.73% accuracy)...")
 
-# Load the improved Keras model (98.73% accuracy)
+# Load the improved physical risk model weights into pure-NumPy inference (98.73% accuracy)
 try:
-    keras_model = tf.keras.models.load_model("app/keras_model_improved.keras", compile=False)
-    print("[OK] Improved Keras model loaded (98.73% accuracy)")
+    keras_model = get_physical_risk_model(_APP_DIR / "keras_model_improved.keras")
+    print("[OK] Improved physical risk model loaded (NumPy inference, 98.73% accuracy)")
 except Exception as e:
-    print(f"[ERROR] Error loading improved Keras model: {e}")
+    print(f"[ERROR] Error loading improved physical risk model: {e}")
     keras_model = None
 
 # Load the improved StandardScaler (for 10 features)
 try:
-    scaler = joblib.load("app/scaler_improved.pkl")
+    scaler = joblib.load(_APP_DIR / "scaler_improved.pkl")
     print("[OK] Improved StandardScaler loaded (10 features)")
 except Exception as e:
     print(f"[ERROR] Error loading improved scaler: {e}")

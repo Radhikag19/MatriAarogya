@@ -17,7 +17,6 @@ import joblib
 import numpy as np
 import pandas as pd
 import shap
-import tensorflow as tf
 
 from .schemas import FeatureContribution, ModelExplanationResponse
 from app.mental_health import store
@@ -85,7 +84,9 @@ def _get_keras_explainer():
     global _keras_model, _keras_scaler, _keras_explainer
     if _keras_explainer is None:
         if _keras_model is None:
-            _keras_model = tf.keras.models.load_model(BASE_DIR / "keras_model_improved.keras", compile=False)
+            from app.physical_health.numpy_model import get_physical_risk_model
+
+            _keras_model = get_physical_risk_model(BASE_DIR / "keras_model_improved.keras")
         if _keras_scaler is None:
             _keras_scaler = joblib.load(BASE_DIR / "scaler_improved.pkl")
 
@@ -141,12 +142,14 @@ def _get_keras_explainer():
 def _get_rf_explainer():
     global _rf_model, _rf_encoder, _rf_scaler, _rf_explainer
     if _rf_explainer is None:
-        art_dir = BASE_DIR / "mental_health" / "artifacts"
-        _rf_model = joblib.load(art_dir / "context_model_random_forest.pkl")
-        _rf_encoder = joblib.load(art_dir / "context_encoder.pkl")
-        _rf_scaler = joblib.load(art_dir / "context_num_scaler.pkl")
+        from app.mental_health import context_model
+
+        context_model._load()
+        _rf_model = context_model._model
+        _rf_encoder = context_model._encoder
+        _rf_scaler = context_model._num_scaler
         _rf_explainer = shap.TreeExplainer(_rf_model)
-        logger.info("Initialized Random Forest TreeExplainer.")
+        logger.info("Initialized Random Forest TreeExplainer (shared model instance).")
     return _rf_model, _rf_encoder, _rf_scaler, _rf_explainer
 
 
