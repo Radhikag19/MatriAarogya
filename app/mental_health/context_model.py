@@ -38,12 +38,63 @@ def _load():
 
 
 RISK_CATEGORY_THRESHOLDS = [
-    (0.0, 0.4, "Low"),
-    (0.4, 0.65, "Moderate"),
-    (0.65, 1.01, "Elevated"),
-]  # Documented, adjustable heuristic thresholds -- not independently
-   # clinically validated cutoffs. Flagged explicitly rather than presented
-   # as a validated clinical threshold.
+    (0.0, 0.50, "Low"),
+    (0.50, 0.57, "Moderate"),
+    (0.57, 1.01, "Elevated"),
+]  # Calibrated cutoffs aligned to the balanced RandomForest predicted probability
+   # distribution while retaining Low / Moderate / Elevated tiers.
+
+
+_CATEGORY_SYNONYMS: Dict[str, Dict[str, str]] = {
+    "Female Education": {
+        "Illiterate": "Uneducated",
+        "Secondary": "Matric",
+        "Higher Secondary": "Intermediate",
+        "Graduate": "Graduation",
+        "Postgraduate": "Graduation",
+        "None": "Uneducated",
+    },
+    "Husband Education": {
+        "Illiterate": "Uneducated",
+        "Secondary": "Matric",
+        "Higher Secondary": "Intermediate",
+        "Graduate": "Graduation",
+        "Postgraduate": "Graduation",
+        "None": "Uneducated",
+    },
+    "Working Status": {
+        "Employed": "Working Lady",
+        "Working": "Working Lady",
+        "Unemployed": "Housewife",
+    },
+    "Relationship with Mother in-law": {
+        "Fair": "Moderate",
+        "Average": "Moderate",
+        "Bad": "Poor",
+        "Strained": "Poor",
+    },
+    "Physical Health ": {
+        "Good": "Healthy",
+        "Normal": "Healthy",
+        "Fair": "Healthy",
+        "Poor": "Disable",
+        "Unhealthy": "Disable",
+    },
+    "Current Appereance Acceptance": {
+        "Satisfied": "Yes",
+        "Accepted": "Yes",
+        "Unsatisfied": "No",
+        "Not Satisfied": "No",
+    },
+}
+
+
+def _normalize_for_encoder(col: str, val: Any) -> Any:
+    """Maps external UI/DB label synonyms to exact categories expected by context_encoder.pkl."""
+    if not isinstance(val, str):
+        return val
+    stripped = val.strip()
+    return _CATEGORY_SYNONYMS.get(col, {}).get(stripped, val)
 
 
 def predict_context_risk(context: Optional[Dict[str, Any]], age: Optional[float] = None) -> dict:
@@ -57,7 +108,10 @@ def predict_context_risk(context: Optional[Dict[str, Any]], age: Optional[float]
     _load()
     clean_context, clean_age, imputed_fields = impute_demographic_context(context, age)
 
-    cat_row = pd.DataFrame([[clean_context[c] for c in CONTEXT_CATEGORICAL]], columns=CONTEXT_CATEGORICAL)
+    cat_row = pd.DataFrame(
+        [[_normalize_for_encoder(c, clean_context[c]) for c in CONTEXT_CATEGORICAL]],
+        columns=CONTEXT_CATEGORICAL,
+    )
     cat_encoded = _encoder.transform(cat_row)
     num_row = pd.DataFrame([[clean_context[c] for c in CONTEXT_NUMERIC] + [clean_age]], columns=CONTEXT_NUMERIC + ["Age"])
     num_scaled = _num_scaler.transform(num_row)

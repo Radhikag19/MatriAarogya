@@ -744,7 +744,7 @@ export const PatientDetailPage: React.FC = () => {
                           {expl.model_name} ({expl.model_version})
                         </span>
                         <div className="text-xs text-[#66716D] mt-0.5">
-                          Predicted Class: <strong className="text-[#00695c]">{expl.prediction_class}</strong> • Score: <strong>{(expl.prediction_score * 100).toFixed(1)}%</strong> • Base Value: <strong>{expl.base_value}</strong>
+                          Predicted Class: <strong className={expl.prediction_class === 'High Risk' ? 'text-[#ba1a1a]' : 'text-[#00695c]'}>{expl.prediction_class}</strong> • Score: <strong>{(expl.prediction_score * 100).toFixed(1)}%</strong> • Base Value: <strong>{expl.base_value}</strong>
                         </div>
                       </div>
                       <span className="text-[11px] font-mono text-[#87918D]">

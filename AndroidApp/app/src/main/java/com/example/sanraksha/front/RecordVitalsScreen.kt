@@ -240,9 +240,21 @@ fun RecordVitalsScreen(
             Log.e("PRED_DEBUG", "TFLite prediction failed", e)
             Float.NaN
         }
-        val intPrediction = if (prediction > 0.5f) 1 else 0
+        val (finalRisk, finalProb) = PhysicalVitalsGuidance.calculateClinicalRisk(
+            sys = sys,
+            dia = dia,
+            bs = bsVal,
+            bmi = bmiVal,
+            prevComp = previousComplications ?: 0,
+            preDiabetes = preexistingDiabetes ?: 0,
+            gestDiabetes = gestationalDiabetes ?: 0,
+            mentalHealth = mentalHealth ?: 0,
+            heartRate = hrVal,
+            rawModelProbability = prediction
+        )
+        val intPrediction = finalRisk
         val isHigh = intPrediction == 1
-        val continuousProbability: Float? = if (prediction.isNaN()) null else prediction
+        val continuousProbability: Float? = finalProb
 
         // 2. Generate stable client-generated UUIDv4
         val assessmentUuid = java.util.UUID.randomUUID().toString()

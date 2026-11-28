@@ -150,21 +150,21 @@ export const RiskSurveillancePage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-shrink-0 flex-wrap">
           <Button
             variant="outline"
             size="sm"
             onClick={handleRefresh}
             disabled={priorityLoading || summaryLoading}
-            className="flex items-center gap-2 border-[#E3EAE7] text-[#252B29]"
+            icon={<RefreshCw className={`w-3.5 h-3.5 ${priorityLoading ? 'animate-spin' : ''}`} />}
+            className="border-[#E3EAE7] text-[#252B29] whitespace-nowrap"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${priorityLoading ? 'animate-spin' : ''}`} />
             Refresh Surveillance
           </Button>
           <Button
             size="sm"
             onClick={() => navigate('/dashboard/patients')}
-            className="bg-[#00695c] hover:bg-[#005247] text-white flex items-center gap-2"
+            className="bg-[#00695c] hover:bg-[#005247] text-white whitespace-nowrap"
           >
             Open Patient Directory →
           </Button>
@@ -185,10 +185,14 @@ export const RiskSurveillancePage: React.FC = () => {
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-bold text-[#131e1b]">
-              {summaryLoading ? <Skeleton className="h-8 w-16" /> : totalPriorityCount}
+              {summaryLoading ? (
+                <Skeleton className="h-8 w-16" />
+              ) : (
+                summary?.patients_requiring_attention ?? totalPriorityCount
+              )}
             </span>
             <span className="text-xs text-[#66716D]">
-              of {summary?.total_registered_patients || 525} registered mothers
+              of {summary?.total_registered_patients ?? 0} registered mothers
             </span>
           </div>
           <p className="text-[11px] text-[#66716D] mt-2 flex items-center gap-1.5 pt-2 border-t border-[#F1F5F3]">
@@ -291,13 +295,17 @@ export const RiskSurveillancePage: React.FC = () => {
               <div className="flex justify-between items-center py-1 border-b border-[#F1F5F3]">
                 <span className="text-[#ba1a1a] font-medium">High Risk:</span>
                 <span className="font-bold text-[#ba1a1a]">
-                  {riskSnapshot?.physical_risk.categories?.high || 0}
+                  {riskSnapshot?.physical_risk.categories?.high_risk ??
+                    riskSnapshot?.physical_risk.categories?.high ??
+                    0}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-[#F1F5F3]">
-                <span className="text-[#ea580c] font-medium">Medium Risk:</span>
-                <span className="font-bold text-[#ea580c]">
-                  {riskSnapshot?.physical_risk.categories?.medium || 0}
+                <span className="text-[#2e7d32] font-medium">Low Risk:</span>
+                <span className="font-bold text-[#2e7d32]">
+                  {riskSnapshot?.physical_risk.categories?.low_risk ??
+                    riskSnapshot?.physical_risk.categories?.low ??
+                    0}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1">
@@ -371,13 +379,19 @@ export const RiskSurveillancePage: React.FC = () => {
               <div className="flex justify-between items-center py-1 border-b border-[#F1F5F3]">
                 <span className="text-[#ba1a1a] font-medium">High Risk:</span>
                 <span className="font-bold text-[#ba1a1a]">
-                  {riskSnapshot?.contextual_risk.categories?.high || 0}
+                  {riskSnapshot?.contextual_risk.categories?.high ?? 0}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1 border-b border-[#F1F5F3]">
                 <span className="text-[#ea580c] font-medium">Moderate Risk:</span>
                 <span className="font-bold text-[#ea580c]">
-                  {riskSnapshot?.contextual_risk.categories?.moderate || 0}
+                  {riskSnapshot?.contextual_risk.categories?.moderate ?? 0}
+                </span>
+              </div>
+              <div className="flex justify-between items-center py-1 border-b border-[#F1F5F3]">
+                <span className="text-[#2e7d32] font-medium">Low Risk:</span>
+                <span className="font-bold text-[#2e7d32]">
+                  {riskSnapshot?.contextual_risk.categories?.low ?? 0}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1">
@@ -461,6 +475,14 @@ export const RiskSurveillancePage: React.FC = () => {
             {[1, 2, 3, 4, 5].map((i) => (
               <Skeleton key={i} className="h-12 w-full rounded-lg" />
             ))}
+          </div>
+        ) : priorityError ? (
+          <div className="py-6">
+            <ErrorState
+              title="Failed to Load Intervention Queue"
+              message={priorityError}
+              onRetry={refetchPriority}
+            />
           </div>
         ) : filteredPatients.length === 0 ? (
           <div className="py-12">

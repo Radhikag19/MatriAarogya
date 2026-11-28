@@ -245,17 +245,17 @@ async def predict(data: Union[PatientParams, List[PatientParams]]):
         features_array = np.array(features).reshape(1, -1)
         features_scaled = scaler.transform(features_array)
 
-        # Get prediction from improved Keras model
-        prob = float(keras_model.predict(features_scaled, verbose=0)[0, 0])
-        pred = 1 if prob > 0.5 else 0
-        label = RISK_LABELS.get(pred, "Unknown")
+        # Get prediction from improved Keras model and apply clinical safety guardrails
+        raw_prob = float(keras_model.predict(features_scaled, verbose=0)[0, 0])
+        from app.physical_health.service import evaluate_clinical_physical_risk
+        payload = item.model_dump() if hasattr(item, "model_dump") else item.dict()
+        pred, prob, label = evaluate_clinical_physical_risk(payload, raw_prob=raw_prob)
 
         factors, actions = explain_physical_vitals_risk(item, pred, label)
 
         # Compute genuine instance-level SHAP explanation
         try:
             from app.explainability.shap_service import explain_physical_vitals_prediction
-            payload = item.model_dump() if hasattr(item, "model_dump") else item.dict()
             shap_res = explain_physical_vitals_prediction(payload, pred, prob)
             all_shap_explanations.append(shap_res.model_dump())
         except Exception as e:

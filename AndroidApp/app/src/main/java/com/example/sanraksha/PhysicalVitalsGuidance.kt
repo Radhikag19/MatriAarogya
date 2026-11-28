@@ -7,6 +7,61 @@ package com.example.sanraksha
  */
 object PhysicalVitalsGuidance {
 
+    /**
+     * Evaluates maternal physical vitals against clinical safety guardrails (NHM/PMSMA obstetric guidelines).
+     * Returns Pair(predictedRisk: Int (0 or 1), riskProbability: Float).
+     *
+     * A statistical machine learning model must never override an acute clinical red flag.
+     * Severe hypertension (>= 160/110) is an immediate hypertensive crisis/eclampsia risk (probability >= 0.95).
+     * Stage 1/Gestational hypertension (>= 140/90) categorizes as High-Risk Pregnancy (probability >= 0.75).
+     * Severe hyperglycemia (>= 200 mg/dL) is an urgent diabetic risk (probability >= 0.85).
+     * Gestational diabetes/elevated sugar (>= 140 mg/dL) is high risk (probability >= 0.70).
+     * Past pregnancy complications or diabetes history mark a high-risk pregnancy.
+     */
+    fun calculateClinicalRisk(
+        sys: Float?,
+        dia: Float?,
+        bs: Float?,
+        bmi: Float?,
+        prevComp: Int,
+        preDiabetes: Int,
+        gestDiabetes: Int,
+        mentalHealth: Int,
+        heartRate: Float?,
+        rawModelProbability: Float?
+    ): Pair<Int, Float> {
+        val s = sys ?: 120f
+        val d = dia ?: 80f
+        val b = bs ?: 100f
+        val hr = heartRate ?: 75f
+        val modelProb = if (rawModelProbability != null && !rawModelProbability.isNaN()) rawModelProbability else 0f
+
+        var ruleProb = 0f
+        if (s >= 160f || d >= 110f) {
+            ruleProb = maxOf(ruleProb, 0.95f)
+        } else if (s >= 140f || d >= 90f) {
+            ruleProb = maxOf(ruleProb, 0.75f)
+        }
+
+        if (b >= 200f) {
+            ruleProb = maxOf(ruleProb, 0.85f)
+        } else if (b >= 140f || preDiabetes > 0 || gestDiabetes > 0) {
+            ruleProb = maxOf(ruleProb, 0.70f)
+        }
+
+        if (prevComp > 0) {
+            ruleProb = maxOf(ruleProb, 0.65f)
+        }
+
+        if (hr >= 120f || (hr <= 50f && hr > 0f)) {
+            ruleProb = maxOf(ruleProb, 0.60f)
+        }
+
+        val finalProb = maxOf(modelProb, ruleProb)
+        val finalPred = if (finalProb >= 0.5f) 1 else 0
+        return Pair(finalPred, finalProb)
+    }
+
     fun evaluateFactorsAndActions(
         sys: Float?,
         dia: Float?,

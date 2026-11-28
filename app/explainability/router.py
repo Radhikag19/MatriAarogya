@@ -50,8 +50,9 @@ def explain_physical_risk(req: ExplainPhysicalRequest):
         ]
         import numpy as np
         scaled = scaler.transform(np.array([raw_vals]))
-        prob = float(keras_model.predict(scaled, verbose=0)[0, 0])
-        pred = 1 if prob > 0.5 else 0
+        raw_prob = float(keras_model.predict(scaled, verbose=0)[0, 0])
+        from app.physical_health.service import evaluate_clinical_physical_risk
+        pred, prob, label = evaluate_clinical_physical_risk(req.vitals, raw_prob=raw_prob)
 
         explanation = explain_physical_vitals_prediction(req.vitals, pred, prob)
 

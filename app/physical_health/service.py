@@ -12,16 +12,81 @@ from .schemas import CreatePhysicalAssessmentRequest, PhysicalAssessmentResponse
 logger = logging.getLogger("sanraksha.physical_health")
 
 
+def evaluate_clinical_physical_risk(
+    vitals: Dict[str, Any],
+    raw_prob: Optional[float] = None
+) -> Tuple[int, float, str]:
+    """
+    Evaluates maternal physical vitals against clinical safety guardrails (NHM/PMSMA obstetric guidelines).
+    Returns (predicted_risk: 0 or 1, risk_probability: float, prediction_label: 'High Risk' | 'Low Risk').
+
+    Clinical guardrails:
+    1. Severe hypertension (Systolic >= 160 or Diastolic >= 110): Hypertensive crisis / severe preeclampsia -> prob >= 0.95
+    2. Stage 1 / Gestational hypertension (Systolic >= 140 or Diastolic >= 90): High-Risk Pregnancy -> prob >= 0.75
+    3. Severe hyperglycemia (Blood Sugar >= 200 mg/dL): Urgent diabetic complication -> prob >= 0.85
+    4. Gestational diabetes / elevated sugar (Blood Sugar >= 140 mg/dL, or diabetes history) -> prob >= 0.70
+    5. Obstetric complications history (Previous Complications > 0) -> prob >= 0.65
+    6. Extreme tachycardia / bradycardia (Heart rate >= 120 or (0.0 < Heart rate <= 50.0)) -> prob >= 0.60
+    """
+    s = float(vitals.get("systolic_bp") if vitals.get("systolic_bp") is not None else (vitals.get("Systolic_BP") if vitals.get("Systolic_BP") is not None else 120.0))
+    d = float(vitals.get("diastolic_bp") if vitals.get("diastolic_bp") is not None else (vitals.get("Diastolic") if vitals.get("Diastolic") is not None else 80.0))
+    b_val = vitals.get("blood_sugar") if vitals.get("blood_sugar") is not None else vitals.get("BS")
+    b = float(b_val) if b_val is not None else 100.0
+    hr = float(vitals.get("heart_rate") if vitals.get("heart_rate") is not None else (vitals.get("Heart_Rate") if vitals.get("Heart_Rate") is not None else 75.0))
+    prev_comp = int(vitals.get("previous_complications") or vitals.get("Previous_Complications") or 0)
+    pre_diab = int(vitals.get("preexisting_diabetes") or vitals.get("Preexisting_Diabetes") or 0)
+    gest_diab = int(vitals.get("gestational_diabetes") or vitals.get("Gestational_Diabetes") or 0)
+
+    rule_prob = 0.0
+    if s >= 160.0 or d >= 110.0:
+        rule_prob = max(rule_prob, 0.95)
+    elif s >= 140.0 or d >= 90.0:
+        rule_prob = max(rule_prob, 0.75)
+
+    if b >= 200.0:
+        rule_prob = max(rule_prob, 0.85)
+    elif b >= 140.0 or pre_diab > 0 or gest_diab > 0:
+        rule_prob = max(rule_prob, 0.70)
+
+    if prev_comp > 0:
+        rule_prob = max(rule_prob, 0.65)
+
+    if hr >= 120.0 or (0.0 < hr <= 50.0):
+        rule_prob = max(rule_prob, 0.60)
+
+    base_p = float(raw_prob) if raw_prob is not None else 0.0
+    final_prob = max(base_p, rule_prob)
+    final_pred = 1 if final_prob >= 0.5 else 0
+    final_label = "High Risk" if final_pred == 1 else "Low Risk"
+
+    return final_pred, round(final_prob, 4), final_label
+
+
 def ingest_physical_assessment(
     req: CreatePhysicalAssessmentRequest,
     db_path: Optional[Path] = None
 ) -> Tuple[Dict[str, Any], bool]:
     """
     Ingests a physical assessment idempotently into the physical_assessment table.
-    Preserves original TFLite prediction and probability without re-inference.
+    Enforces clinical safety guardrails so acute vital conditions (hypertensive crisis, severe diabetes)
+    are strictly classified as High Risk.
     Returns (assessment_dict, is_duplicate).
     """
     vitals = req.resolve_vitals()
+    vitals_dict = {
+        "systolic_bp": vitals.systolic_bp,
+        "diastolic_bp": vitals.diastolic_bp,
+        "blood_sugar": vitals.blood_sugar,
+        "previous_complications": vitals.previous_complications,
+        "preexisting_diabetes": vitals.preexisting_diabetes,
+        "gestational_diabetes": vitals.gestational_diabetes,
+        "heart_rate": vitals.heart_rate,
+    }
+    clin_pred, clin_prob, clin_label = evaluate_clinical_physical_risk(vitals_dict, raw_prob=req.risk_probability)
+
+    final_pred = clin_pred if req.predicted_risk is None or clin_pred == 1 else req.predicted_risk
+    final_prob = clin_prob if req.risk_probability is None or clin_prob > req.risk_probability else req.risk_probability
+    final_label = "High Risk" if final_pred == 1 else "Low Risk"
 
     data = {
         "client_assessment_uuid": req.client_assessment_uuid,
@@ -38,9 +103,9 @@ def ingest_physical_assessment(
         "preexisting_diabetes": vitals.preexisting_diabetes,
         "gestational_diabetes": vitals.gestational_diabetes,
         "mental_health": vitals.mental_health,
-        "predicted_risk": req.predicted_risk,
-        "risk_probability": req.risk_probability,
-        "prediction_label": req.prediction_label or ("High Risk" if req.predicted_risk == 1 else "Low Risk"),
+        "predicted_risk": final_pred,
+        "risk_probability": final_prob,
+        "prediction_label": final_label,
         "prediction_source": req.prediction_source,
         "model_name": req.model_name or "Improved Keras Maternal Risk Classifier",
         "model_version": req.model_version or "v2_10feature_ann",

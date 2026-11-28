@@ -19,7 +19,10 @@ from pathlib import Path
 from typing import Optional, List, Dict, Any, Tuple
 
 REAL_DB_PATH = Path(__file__).resolve().parent / "store.db"
-DB_PATH = REAL_DB_PATH
+
+DB_PATH = Path(
+    os.environ.get("DATABASE_PATH", str(REAL_DB_PATH))
+).expanduser()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS patient (
@@ -244,6 +247,9 @@ def _connect(db_path: Optional[Path] = None):
             f"'{REAL_DB_PATH}' during test execution. All pytest tests must use an isolated temporary database."
         )
 
+    db_path = Path(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     try:

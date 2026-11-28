@@ -1,8 +1,11 @@
-﻿# ==============================
+# ==============================
 # Python
 # ==============================
 __pycache__/
 *.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
 *.log
 .pytest_cache/
 .mypy_cache/
@@ -18,31 +21,48 @@ venv312/
 env/
 
 # ==============================
-# IDE and local configurations
+# Node / React / Vite (Web)
 # ==============================
-.idea/
-.vscode/
-.kotlinc/
-.kotlin/
-.gradle/
-**/.gradle/
-AndroidApp/local.properties
+**/node_modules/
+**/dist/
+**/.next/
+**/.vite/
+**/coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
 # ==============================
-# Generated build files
+# Android / Gradle / Kotlin
 # ==============================
+.gradle/
+**/.gradle/
 **/build/
-**/dist/
-**/node_modules/
-**/.next/
-**/coverage/
+AndroidApp/local.properties
+AndroidApp/captures/
+AndroidApp/.cxx/
+AndroidApp/.externalNativeBuild/
+.kotlinc/
+.kotlin/
+*.iml
+*.hprof
 *.apk
 *.aab
 *.class
 *.jar
+!AndroidApp/gradle/wrapper/gradle-wrapper.jar
+*.keystore
+*.jks
 
 # ==============================
-# Secrets
+# IDE and local configurations
+# ==============================
+.idea/
+.vscode/
+
+# ==============================
+# Secrets & environment files
 # ==============================
 .env
 .env.*
@@ -50,30 +70,38 @@ AndroidApp/local.properties
 !**/.env.example
 
 # ==============================
-# Local caches
+# Local caches & temporary files
 # ==============================
 .keras/
 .matplotlib/
-pytest-of-radhi/
+pytest-of-*/
+*.bak
+*.tmp
+*.swp
+*.swo
 
 # ==============================
-# Tests and temporary files
+# Tests, scratch & local scripts
 # ==============================
-tests/
-conftest.py
+/tests/
+/conftest.py
 **/src/test/
 **/src/androidTest/
-scratch/
-repo-structure.txt
-job3_prompt.md
-job3_raw.json
+/scratch/
+/scripts/synthetic_data/
+/synthetic_physical_model_inputs.csv
+/repo-structure.txt
+/job3_prompt.md
+/job3_raw.json
+/start_backend_and_emulator_tunnel.bat
+/watch_adb_reverse.ps1
 
 # ==============================
-# Reports and datasets
+# Reports, datasets & legacy dashboard
 # ==============================
-docs/
-data/
-dashboard/
+/docs/
+/data/
+/dashboard/
 
 # ==============================
 # Local databases and backups
@@ -93,9 +121,3 @@ dashboard/
 .DS_Store
 Thumbs.db
 desktop.ini
-
-!AndroidApp/gradle/wrapper/gradle-wrapper.jar
-
-start_backend_and_emulator_tunnel.bat
-watch_adb_reverse.ps1
-

@@ -331,13 +331,18 @@ def generate_comprehensive_summary(patient_id: int) -> ComprehensiveMaternalHeal
     # 3. FOLLOW-UP: PHQ-9 10-14, elevated BP 140-159/90-109, overdue vaccines, severe nutrition gaps -> "Follow-up Required"
     # 4. INSUFFICIENT: No vitals and no mental health data -> "Insufficient Information for a Reliable Summary"
     # 5. ROUTINE: All assessed domains normal -> "Routine Care with Monitoring"
+    is_severe_bs = False
+    if physical_has_data:
+        bs_val = latest_vitals.get("BS", 0.0)
+        is_severe_bs = (bs_val >= 11.1) if latest_blood_sugar_unit == "mmol/L" else (bs_val >= 200.0)
+
     if urgent_flag:
         overall_status = "Urgent Clinical Review Required (Emergency Escalation)"
         status_expl = "Mother expressed suicidal ideation or thoughts of self-harm. Immediate crisis escalation required."
     elif physical_has_data and (latest_vitals["Systolic_BP"] >= 160 or latest_vitals["Diastolic"] >= 110):
         overall_status = "Urgent Clinical Review Required (Emergency Escalation)"
         status_expl = "Dangerously high blood pressure detected. Immediate referral for hypertensive crisis/pre-eclampsia evaluation."
-    elif (mh_score is not None and mh_score >= 15) or (physical_has_data and latest_vitals["BS"] >= 11.1):
+    elif (mh_score is not None and mh_score >= 15) or (physical_has_data and is_severe_bs):
         overall_status = "Urgent Clinical Review Required"
         status_expl = "Severe depressive symptoms or severe hyperglycemia detected. Doctor review needed within 24-48 hours."
     elif (mh_score is not None and mh_score >= 10) or (physical_has_data and pred_int == 1) or overdue_doses or nutr_gaps:

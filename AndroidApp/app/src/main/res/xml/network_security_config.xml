@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+
+    <!-- Local development: permit HTTP to the laptop and emulator -->
     <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.205.210.174</domain>
         <domain includeSubdomains="true">10.0.2.2</domain>
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">127.0.0.1</domain>
     </domain-config>
-    <!-- Default policy for production -->
+
+    <!-- Production backend -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">sanraksha.onrender.com</domain>
     </domain-config>
+
 </network-security-config>

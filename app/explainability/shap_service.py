@@ -100,7 +100,38 @@ def _get_keras_explainer():
         bg_scaled = _keras_scaler.transform(bg_raw)
 
         def predict_fn(x):
-            return _keras_model.predict(x, verbose=0).flatten()
+            raw_x = _keras_scaler.inverse_transform(x)
+            raw_preds = _keras_model.predict(x, verbose=0).flatten()
+            final_preds = []
+            for i in range(len(raw_x)):
+                r = raw_x[i]
+                sys = r[1]
+                dia = r[2]
+                bs = r[3]
+                prev_comp = r[5]
+                pre_diab = r[6]
+                gest_diab = r[7]
+                hr = r[9]
+
+                rule_prob = 0.0
+                if sys >= 160.0 or dia >= 110.0:
+                    rule_prob = max(rule_prob, 0.95)
+                elif sys >= 140.0 or dia >= 90.0:
+                    rule_prob = max(rule_prob, 0.75)
+
+                if bs >= 200.0:
+                    rule_prob = max(rule_prob, 0.85)
+                elif bs >= 140.0 or pre_diab > 0.5 or gest_diab > 0.5:
+                    rule_prob = max(rule_prob, 0.70)
+
+                if prev_comp > 0.5:
+                    rule_prob = max(rule_prob, 0.65)
+
+                if hr >= 120.0 or (0.0 < hr <= 50.0):
+                    rule_prob = max(rule_prob, 0.60)
+
+                final_preds.append(max(float(raw_preds[i]), rule_prob))
+            return np.array(final_preds)
 
         _keras_explainer = shap.KernelExplainer(predict_fn, bg_scaled)
         logger.info("Initialized Keras KernelExplainer with representative background.")
@@ -196,11 +227,17 @@ def explain_physical_vitals_prediction(
     # Sort contributions by absolute SHAP magnitude
     contributions.sort(key=lambda c: abs(c.shap_value), reverse=True)
 
+    # Check clinical safety guardrail
+    from app.physical_health.service import evaluate_clinical_physical_risk
+    clin_pred, clin_prob, clin_label = evaluate_clinical_physical_risk(inputs, raw_prob=prob)
+    effective_pred = clin_pred if clin_pred == 1 else pred
+    effective_prob = max(float(prob), clin_prob)
+
     return ModelExplanationResponse(
         model_name="Improved Keras Maternal Risk Classifier",
         model_version="v2_10feature_ann",
-        prediction_class="High Risk" if pred == 1 else "Low Risk",
-        prediction_score=round(float(prob), 4),
+        prediction_class="High Risk" if effective_pred == 1 else "Low Risk",
+        prediction_score=round(float(effective_prob), 4),
         base_value=round(base_val, 4),
         contributions_sum=round(float(np.sum(shap_vector)), 4),
         feature_contributions=contributions,

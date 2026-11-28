@@ -139,14 +139,18 @@ def generate_unified_action_plan(
             )
 
         # Blood Sugar / Gestational Diabetes
-        if bs >= 11.1:
+        is_severe_sugar = (bs >= 200.0) if bs > 30.0 else (bs >= 11.1)
+        is_moderate_sugar = (bs >= 140.0) if bs > 30.0 else (bs >= 7.8)
+        sugar_unit = "mg/dL" if bs > 30.0 else "mmol/L"
+
+        if is_severe_sugar:
             actions.append(
                 ActionRecommendationItem(
                     action_id=_make_action_id(patient_id, "physical_vitals", "sugar_severe"),
                     patient_id=patient_id,
                     visit_id=visit_id,
                     domain="physical_vitals",
-                    trigger_observation=f"Very High Blood Sugar ({bs:.1f} mmol/L)",
+                    trigger_observation=f"Very High Blood Sugar ({bs:.1f} {sugar_unit})",
                     explanation="Severe hyperglycemia with high risk of fetal macrosomia and birth complications.",
                     action_text="Urgent: Escort mother to the PHC / hospital doctor within 24-48 hours for insulin/medication review.",
                     urgency="urgent",
@@ -157,14 +161,14 @@ def generate_unified_action_plan(
                     rule_version="v2.0"
                 )
             )
-        elif bs >= 7.8:
+        elif is_moderate_sugar:
             actions.append(
                 ActionRecommendationItem(
                     action_id=_make_action_id(patient_id, "physical_vitals", "sugar_moderate"),
                     patient_id=patient_id,
                     visit_id=visit_id,
                     domain="physical_vitals",
-                    trigger_observation=f"Elevated Blood Sugar ({bs:.1f} mmol/L)",
+                    trigger_observation=f"Elevated Blood Sugar ({bs:.1f} {sugar_unit})",
                     explanation="Suspected gestational diabetes. Fasting Oral Glucose Tolerance Test (OGTT) required.",
                     action_text="Take mother to the PHC lab in the morning without breakfast for an OGTT test. Advise eliminating sweets and sugary tea.",
                     urgency="timely",
