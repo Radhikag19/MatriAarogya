@@ -7,14 +7,21 @@ import retrofit2.create
 import java.util.concurrent.TimeUnit
 
 object retrofitInstance {
-    private const val BASE_URL = "http://10.0.2.2:8000/"
+    // For Hugging Face Spaces production deploy, use: "https://<username>-<space-name>.hf.space/"
+    private const val BASE_URL = "http://127.0.0.1:8000/"
 
+    private val okHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(30, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
 
-
-
-    val api : healthApiService by lazy{
+    val api: healthApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
+            .client(okHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(healthApiService::class.java)

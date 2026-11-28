@@ -7,6 +7,7 @@ os.environ.setdefault('MPLCONFIGDIR', str(_base_dir / '.matplotlib'))
 # On Windows, import tensorflow before pandas/pyarrow to prevent DLL initialization collision
 import tensorflow as tf
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -57,7 +58,22 @@ class PatientParams(BaseModel):
     state: str = None
 
 
-app = FastAPI(title="SanRaksha Maternal Health Intelligence API", version="2.0.0")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from app.mental_health import hf_db_sync
+
+    hf_db_sync.start_background_sync()
+    try:
+        yield
+    finally:
+        hf_db_sync.stop_background_sync()
+
+
+app = FastAPI(
+    title="SanRaksha Maternal Health Intelligence API",
+    version="2.0.0",
+    lifespan=lifespan,
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -116,6 +132,17 @@ def append_captured_vitals(item: PatientParams, prediction: int, label: str) -> 
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
+
+
+@app.get("/health")
+async def health_check():
+    from app.mental_health import hf_db_sync
+
+    return {
+        "status": "ok",
+        "service": "MatriAarogya API",
+        "hf_db_sync_enabled": hf_db_sync.is_sync_configured(),
+    }
 
 
 def explain_physical_vitals_risk(item: PatientParams, pred: int, label: str):

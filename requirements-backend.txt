@@ -1,0 +1,20 @@
+# ==============================================================================
+# MatriAarogya (SanRaksha) - Cloud Backend Dependencies (CPU / Docker)
+# ==============================================================================
+
+fastapi>=0.110.0,<1.0.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.6.0,<3.0.0
+requests>=2.31.0
+httpx>=0.27.0
+
+# ML / Explainability (CPU-only TensorFlow avoids GPU bloat in Docker)
+tensorflow-cpu>=2.16.0,<2.19.0
+scikit-learn>=1.4.0,<1.8.0
+shap>=0.45.0
+joblib>=1.3.0
+numpy>=1.26.0,<2.0.0
+pandas>=2.2.0,<3.0.0
+
+# Optional private Hugging Face Dataset persistence for store.db
+huggingface-hub>=0.25.0

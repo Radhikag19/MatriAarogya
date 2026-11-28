@@ -2,7 +2,7 @@
  * apiClient.ts — Centralized HTTP client for MatriAarogya FastAPI backend.
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   statusCode?: number;
@@ -16,7 +16,7 @@ export class ApiError extends Error {
 export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  const timeoutId = setTimeout(() => controller.abort(), 30000);
 
   try {
     const response = await fetch(url, {
@@ -51,7 +51,7 @@ export async function apiFetch<T>(endpoint: string, options: RequestInit = {}): 
       throw err;
     }
     if ((err as Error).name === 'AbortError') {
-      throw new ApiError('Request timed out after 15 seconds', 408);
+      throw new ApiError('Request timed out after 30 seconds', 408);
     }
     throw new ApiError((err as Error).message || 'Network communication error connecting to backend');
   }
